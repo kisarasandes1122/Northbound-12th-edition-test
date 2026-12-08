@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { Check, X } from 'lucide-react';
-import { SiteContent, TicketTier } from '../../content/content';
-import { EXPO_OUT } from '../../lib/smoothScroll';
+import { Locale, SiteContent, TicketTier } from '../../content/content';
+import { EXPO_OUT } from '../../lib/constants';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { ArrowIcon } from '../anim/ArrowIcon';
 import { TextRollButton } from '../anim/TextRollButton';
@@ -11,6 +12,7 @@ interface TicketsPanelProps {
   isOpen: boolean;
   onClose: () => void;
   content: SiteContent;
+  locale: Locale;
 }
 
 const TIER_TOP_BAR: Record<TicketTier['gradient'], string> = {
@@ -19,20 +21,33 @@ const TIER_TOP_BAR: Record<TicketTier['gradient'], string> = {
   purple: 'bg-grad-purple',
 };
 
-export function TicketsPanel({ isOpen, onClose, content }: TicketsPanelProps) {
+export function buildCheckoutUrl(
+  ticketsPanel: SiteContent['ticketsPanel'],
+  tierId: TicketTier['id'],
+  locale: Locale
+): string | null {
+  try {
+    const parsed = new URL(ticketsPanel.checkoutBaseUrl);
+    if (parsed.protocol !== 'https:') return null;
+    parsed.searchParams.set('tier', tierId);
+    parsed.searchParams.set('locale', locale);
+    parsed.searchParams.set('utm_source', ticketsPanel.utmParams.source);
+    parsed.searchParams.set('utm_medium', ticketsPanel.utmParams.medium);
+    parsed.searchParams.set('utm_campaign', ticketsPanel.utmParams.campaign);
+    parsed.searchParams.set('utm_content', tierId);
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+export function TicketsPanel({ isOpen, onClose, content, locale }: TicketsPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
   const [selectedTierId, setSelectedTierId] = useState<TicketTier['id'] | null>('full-access');
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  useFocusTrap(isOpen, panelRef, onClose);
 
   useLayoutEffect(() => {
     const panel = panelRef.current;
@@ -49,11 +64,7 @@ export function TicketsPanel({ isOpen, onClose, content }: TicketsPanelProps) {
       }
 
       gsap.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: 'power2.out' });
-      gsap.fromTo(
-        panel,
-        { xPercent: 100 },
-        { xPercent: 0, duration: 0.65, ease: EXPO_OUT }
-      );
+      gsap.fromTo(panel, { xPercent: 100 }, { xPercent: 0, duration: 0.65, ease: EXPO_OUT });
       gsap.fromTo(
         cards,
         { y: 36, opacity: 0 },
@@ -91,12 +102,13 @@ export function TicketsPanel({ isOpen, onClose, content }: TicketsPanelProps) {
 
       <div
         ref={panelRef}
-        className="fixed top-[60px] right-0 bottom-0 left-0 flex flex-col overflow-y-auto bg-[var(--bg)] p-[20px] text-[var(--ink)] lg:top-0 lg:right-[65px] lg:left-auto lg:w-[600px] lg:p-[32px]"
+        tabIndex={-1}
+        className="fixed top-[calc(60px+env(safe-area-inset-top,0px))] right-0 bottom-0 left-0 flex flex-col overflow-y-auto bg-[var(--bg)] p-[20px] pb-[max(20px,env(safe-area-inset-bottom,0px))] text-[var(--ink)] lg:top-0 lg:right-[calc(65px+env(safe-area-inset-right,0px))] lg:left-auto lg:w-[600px] lg:p-[32px]"
       >
         <div className="flex items-start justify-between gap-[16px] border-b border-black/10 pb-[20px]">
           <div>
             <h2 className="type-h3 text-[var(--ink)]">{content.ticketsPanel.heading}</h2>
-            <p className="type-small mt-[8px] text-[var(--muted)]">
+            <p className="type-small mt-[8px] text-[var(--muted-light)]">
               {content.ticketsPanel.subheading}
             </p>
           </div>
@@ -128,18 +140,21 @@ export function TicketsPanel({ isOpen, onClose, content }: TicketsPanelProps) {
 
                 <div className="flex flex-wrap items-baseline justify-between gap-[12px] pt-[4px]">
                   <div>
-                    <p className="type-small text-[var(--muted)]">{tier.badgeText}</p>
+                    <p className="type-small text-[var(--muted-light)]">{tier.badgeText}</p>
                     <h3 className="type-h3 mt-[6px] text-[var(--ink)]">{tier.name}</h3>
                   </div>
 
                   <div className="text-right">
                     <p className="text-[3rem] leading-none text-[var(--ink)] tabular-nums">
-                      ${tier.priceUsd.toLocaleString('en-US')}{' '}
-                      <span className="text-[1.4rem] text-[var(--muted)]">
+                      {content.ticketsPanel.currencySymbol}
+                      {tier.priceUsd.toLocaleString('en-US')}{' '}
+                      <span className="text-[1.4rem] text-[var(--muted-light)]">
                         {content.ticketsPanel.currencyCode}
                       </span>
                     </p>
-                    <p className="type-small mt-[6px] text-[var(--muted)]">{tier.billingNote}</p>
+                    <p className="type-small mt-[6px] text-[var(--muted-light)]">
+                      {tier.billingNote}
+                    </p>
                   </div>
                 </div>
 
@@ -166,9 +181,7 @@ export function TicketsPanel({ isOpen, onClose, content }: TicketsPanelProps) {
                     icon={<ArrowIcon size={16} immediate />}
                     className="w-full justify-between text-[1.5rem] sm:w-auto"
                   >
-                    {isSelected
-                      ? content.ticketsPanel.selectedCta
-                      : content.ticketsPanel.selectCta}
+                    {isSelected ? content.ticketsPanel.selectedCta : content.ticketsPanel.selectCta}
                   </TextRollButton>
                 </div>
               </article>
@@ -183,13 +196,30 @@ export function TicketsPanel({ isOpen, onClose, content }: TicketsPanelProps) {
                 {content.ticketsPanel.confirmationTitle}
               </p>
               <p className="type-small tabular-nums text-[var(--white)]">
-                {selectedTier.name} · ${selectedTier.priceUsd.toLocaleString('en-US')}{' '}
-                {content.ticketsPanel.currencyCode}
+                {selectedTier.name} · {content.ticketsPanel.currencySymbol}
+                {selectedTier.priceUsd.toLocaleString('en-US')} {content.ticketsPanel.currencyCode}
               </p>
             </div>
             <p className="type-small mt-[8px] text-[var(--muted)]">
               {content.ticketsPanel.confirmationNote}
             </p>
+            {(() => {
+              const checkoutUrl = buildCheckoutUrl(content.ticketsPanel, selectedTier.id, locale);
+              if (!checkoutUrl) return null;
+              return (
+                <div className="mt-[16px]">
+                  <a
+                    href={checkoutUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-[48px] w-full items-center justify-between rounded-[5px] bg-[var(--white)] px-[20px] text-[1.5rem] text-[var(--ink)] transition-colors duration-200 hover:bg-[var(--accent)]"
+                  >
+                    <span>{content.ticketsPanel.checkoutCta}</span>
+                    <ArrowIcon size={16} immediate />
+                  </a>
+                </div>
+              );
+            })()}
           </div>
         )}
       </div>

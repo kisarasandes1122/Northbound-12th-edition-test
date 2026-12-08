@@ -19,26 +19,56 @@ export function Footer({
 }: FooterProps) {
   const { footer } = content;
   const [email, setEmail] = useState('');
+  const [company, setCompany] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(
     null
   );
 
-  const handleNewsletterSubmit = (e: FormEvent) => {
+  const handleNewsletterSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+    if (isSubmitting) return;
+
+    const trimmedEmail = email.trim();
+    const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
     if (!valid) {
       setFeedback({ type: 'error', message: footer.newsletterError });
       return;
     }
-    setFeedback({ type: 'success', message: footer.newsletterSuccess });
-    setEmail('');
+
+    setIsSubmitting(true);
+    setFeedback(null);
+
+    try {
+      const response = await fetch('/api/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: trimmedEmail,
+          locale,
+          company,
+        }),
+      });
+
+      if (!response.ok) {
+        setFeedback({ type: 'error', message: footer.newsletterError });
+        return;
+      }
+
+      setFeedback({ type: 'success', message: footer.newsletterSuccess });
+      setEmail('');
+    } catch {
+      setFeedback({ type: 'error', message: footer.newsletterError });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <footer
       id="footer"
-      aria-label="Footer"
-      className="bg-[var(--ink)] pt-[64px] pb-[40px] text-[var(--white)] lg:pt-[96px] lg:pb-[56px]"
+      aria-label={footer.sectionAria}
+      className="bg-[var(--ink)] pt-[64px] pb-[calc(40px+env(safe-area-inset-bottom,0px))] text-[var(--white)] lg:pt-[96px] lg:pb-[calc(56px+env(safe-area-inset-bottom,0px))]"
     >
       <div className="nb-grid">
         {/* Left Column: Newsletter + Logo */}
@@ -47,32 +77,51 @@ export function Footer({
             <p className="type-small text-[var(--muted)]">{footer.newsletterHeading}</p>
 
             <form
-              onSubmit={handleNewsletterSubmit}
+              onSubmit={(e) => {
+                void handleNewsletterSubmit(e);
+              }}
               noValidate
               className="mt-[16px] flex flex-col gap-[12px] sm:flex-row"
             >
+              <div className="sr-only" aria-hidden="true">
+                <label htmlFor="footer-newsletter-company">{footer.newsletterHoneypotLabel}</label>
+                <input
+                  id="footer-newsletter-company"
+                  name="company"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                />
+              </div>
+
               <label className="sr-only" htmlFor="footer-newsletter-email">
                 {footer.newsletterPlaceholder}
               </label>
               <input
                 id="footer-newsletter-email"
                 type="email"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                disabled={isSubmitting}
                 placeholder={footer.newsletterPlaceholder}
-                className="h-[52px] flex-1 rounded-[5px] border border-white/20 bg-white/5 px-[16px] text-[1.6rem] text-[var(--white)] placeholder:text-[var(--muted)]"
+                className="h-[52px] flex-1 rounded-[5px] border border-white/20 bg-white/5 px-[16px] text-[1.6rem] text-[var(--white)] placeholder:text-[var(--muted)] disabled:opacity-60"
               />
               <button
                 type="submit"
-                className="h-[52px] cursor-pointer rounded-[5px] bg-[var(--white)] px-[24px] text-[1.6rem] whitespace-nowrap text-[var(--ink)] transition-colors duration-200 hover:bg-[var(--accent)] focus-visible:bg-[var(--accent)]"
+                disabled={isSubmitting}
+                className="h-[52px] cursor-pointer rounded-[5px] bg-[var(--white)] px-[24px] text-[1.6rem] whitespace-nowrap text-[var(--ink)] transition-colors duration-200 hover:bg-[var(--accent)] focus-visible:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {footer.newsletterSubmitLabel}
+                {isSubmitting ? footer.newsletterSubmittingLabel : footer.newsletterSubmitLabel}
               </button>
             </form>
 
             {feedback && (
               <p
                 role={feedback.type === 'error' ? 'alert' : 'status'}
+                aria-live="polite"
                 className={`type-small mt-[12px] ${
                   feedback.type === 'success' ? 'text-[var(--accent)]' : 'text-[#ff6b6b]'
                 }`}
@@ -160,10 +209,10 @@ export function Footer({
               <button
                 type="button"
                 onClick={onToggleLocale}
-                aria-label={content.header.langToggleAria}
+                aria-label={`${footer.languageToggleText} — ${content.header.langToggleAria}`}
                 className="mt-[8px] cursor-pointer rounded-[5px] border border-white/20 px-[14px] py-[8px] text-[1.4rem] text-[var(--white)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
               >
-                {locale === 'en' ? 'English / Français' : 'Français / English'}
+                {footer.languageToggleText}
               </button>
             </div>
           </div>
@@ -175,19 +224,23 @@ export function Footer({
             type="button"
             data-cursor="cta"
             onClick={onOpenTickets}
-            className="bg-grad-peach group flex w-full cursor-pointer flex-col justify-between gap-[24px] rounded-[5px] p-[28px] text-left text-[var(--white)] transition-transform duration-500 ease-[var(--ease-expo-out)] hover:scale-[0.995] sm:flex-row sm:items-end lg:p-[48px]"
+            className="bg-grad-peach group relative flex w-full cursor-pointer flex-col justify-between gap-[24px] overflow-hidden rounded-[5px] p-[28px] text-left text-[var(--white)] transition-transform duration-500 ease-[var(--ease-expo-out)] hover:scale-[0.995] sm:flex-row sm:items-end lg:p-[48px]"
           >
-            <div>
-              <p className="type-small uppercase tracking-[0.04em] text-white/85">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-0 bg-black/22"
+            />
+            <div className="relative z-10">
+              <p className="type-small uppercase tracking-[0.04em] text-[var(--white)]">
                 {footer.megaCtaLabel}
               </p>
-              <p className="mt-[12px] max-w-[14ch] text-[3.8rem] leading-[0.95] tracking-[-0.03em] text-[var(--white)] lg:text-[7.2rem]">
+              <p className="mt-[12px] max-w-[14ch] text-[clamp(2.8rem,9.5vw,3.8rem)] leading-[0.95] tracking-[-0.03em] text-[var(--white)] lg:text-[7.2rem]">
                 {footer.megaCtaTitle}
               </p>
             </div>
 
             {/* Outlined diagonal arrow */}
-            <div className="shrink-0 self-end">
+            <div className="relative z-10 shrink-0 self-end">
               <svg
                 width="72"
                 height="72"

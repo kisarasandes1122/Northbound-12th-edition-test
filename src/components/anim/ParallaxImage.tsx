@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { ResponsivePicture } from '../common/ResponsivePicture';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -10,10 +11,12 @@ interface ParallaxImageProps {
   alt: string;
   width: number;
   height: number;
+  sizes?: string;
   className?: string;
   imgClassName?: string;
   priority?: boolean;
   fallbackTitle?: string;
+  fallbackBadge?: string;
 }
 
 export function ParallaxImage({
@@ -21,16 +24,24 @@ export function ParallaxImage({
   alt,
   width,
   height,
+  sizes = '(min-width: 1024px) 45vw, 100vw',
   className = '',
   imgClassName = '',
   priority = false,
   fallbackTitle,
+  fallbackBadge = '',
 }: ParallaxImageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const reducedMotion = useReducedMotion();
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(priority);
   const [errored, setErrored] = useState(false);
+
+  useEffect(() => {
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, [src]);
 
   useLayoutEffect(() => {
     const container = containerRef.current;
@@ -51,13 +62,19 @@ export function ParallaxImage({
               start: 'top bottom',
               end: 'bottom top',
               scrub: true,
+              onToggle: (self) => {
+                img.style.willChange = self.isActive ? 'transform' : 'auto';
+              },
             },
           }
         );
       });
     }, containerRef);
 
-    return () => ctx.revert();
+    return () => {
+      img.style.willChange = 'auto';
+      ctx.revert();
+    };
   }, [errored, reducedMotion]);
 
   return (
@@ -66,18 +83,18 @@ export function ParallaxImage({
       className={`relative overflow-hidden rounded-[5px] bg-[var(--ink)] ${className}`}
     >
       {!errored ? (
-        <img
-          ref={imgRef}
+        <ResponsivePicture
+          imgRef={imgRef}
           src={src}
           alt={alt}
           width={width}
           height={height}
-          loading={priority ? 'eager' : 'lazy'}
-          decoding="async"
-          referrerPolicy="no-referrer"
+          sizes={sizes}
+          priority={priority}
           onLoad={() => setLoaded(true)}
           onError={() => setErrored(true)}
-          className={`block w-full object-cover will-change-transform transition-opacity duration-500 ${
+          className="block h-full w-full"
+          imgClassName={`block w-full object-cover transition-opacity duration-500 ${
             reducedMotion ? 'h-full' : 'relative -top-[10%] h-[120%]'
           } ${loaded ? 'opacity-100' : 'opacity-0'} ${imgClassName}`}
         />
@@ -87,7 +104,7 @@ export function ParallaxImage({
           aria-label={alt}
           className="flex h-full w-full flex-col justify-between bg-grad-blue p-[24px] text-[var(--white)]"
         >
-          <span className="type-small opacity-80">NORTHBOUND 12TH</span>
+          <span className="type-small opacity-80">{fallbackBadge}</span>
           <span className="type-h3">{fallbackTitle ?? alt}</span>
         </div>
       )}

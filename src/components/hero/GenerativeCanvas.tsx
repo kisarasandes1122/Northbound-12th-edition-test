@@ -1,9 +1,15 @@
 import { useEffect, useRef } from 'react';
+import { useDocumentVisible } from '../../hooks/useDocumentVisible';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 
-export function GenerativeCanvas() {
+interface GenerativeCanvasProps {
+  paused?: boolean;
+}
+
+export function GenerativeCanvas({ paused = false }: GenerativeCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const reducedMotion = useReducedMotion();
+  const isDocVisible = useDocumentVisible();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -12,28 +18,42 @@ export function GenerativeCanvas() {
     if (!ctx) return;
 
     let rafId = 0;
-    let startTime = performance.now();
+    let isInView = true;
+    let width = canvas.clientWidth || 1;
+    let height = canvas.clientHeight || 1;
+    const startTime = performance.now();
 
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect();
+    const syncSize = () => {
+      width = canvas.clientWidth || 1;
+      height = canvas.clientHeight || 1;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
-    resize();
-    window.addEventListener('resize', resize);
+    syncSize();
 
-    const drawFrame = (now: number) => {
-      const rect = canvas.getBoundingClientRect();
-      const w = rect.width;
-      const h = rect.height;
-      const t = reducedMotion ? 0 : (now - startTime) * 0.00045;
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            syncSize();
+            if (reducedMotion || paused) {
+              drawFrame(performance.now());
+            }
+          })
+        : null;
+    resizeObserver?.observe(canvas);
+
+    function drawFrame(now: number) {
+      if (!ctx) return;
+      const w = width;
+      const h = height;
+      const staticFrame = reducedMotion || paused;
+      const t = staticFrame ? 0 : (now - startTime) * 0.00045;
 
       ctx.clearRect(0, 0, w, h);
 
-      // Architectural subtle grid lines
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
       ctx.lineWidth = 1;
       const cols = 6;
@@ -53,7 +73,6 @@ export function GenerativeCanvas() {
         ctx.stroke();
       }
 
-      // Looping orbital geometric circles echoing the NORTHBOUND mark
       const cx = w * 0.52 + Math.cos(t * 1.1) * (w * 0.05);
       const cy = h * 0.48 + Math.sin(t * 0.9) * (h * 0.05);
       const baseR = Math.min(w, h) * 0.24;
@@ -86,7 +105,6 @@ export function GenerativeCanvas() {
         ctx.stroke();
       });
 
-      // Scanning vector horizon line
       const scanX = ((t * 0.25) % 1) * w;
       ctx.strokeStyle = 'rgba(0, 255, 0, 0.45)';
       ctx.lineWidth = 1.5;
@@ -95,18 +113,41 @@ export function GenerativeCanvas() {
       ctx.lineTo(scanX, h);
       ctx.stroke();
 
-      if (!reducedMotion) {
+      if (!staticFrame && isInView && isDocVisible) {
         rafId = requestAnimationFrame(drawFrame);
       }
+    }
+
+    const startOrStopLoop = () => {
+      cancelAnimationFrame(rafId);
+      if (reducedMotion || paused || !isInView || !isDocVisible) {
+        drawFrame(performance.now());
+        return;
+      }
+      rafId = requestAnimationFrame(drawFrame);
     };
 
-    rafId = requestAnimationFrame(drawFrame);
+    const intersectionObserver =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const entry = entries[0];
+              isInView = entry ? entry.isIntersecting : true;
+              startOrStopLoop();
+            },
+            { rootMargin: '120px' }
+          )
+        : null;
+
+    intersectionObserver?.observe(canvas);
+    startOrStopLoop();
 
     return () => {
       cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', resize);
+      intersectionObserver?.disconnect();
+      resizeObserver?.disconnect();
     };
-  }, [reducedMotion]);
+  }, [isDocVisible, paused, reducedMotion]);
 
   return (
     <canvas

@@ -1,0 +1,11 @@
+dist/
+node_modules/
+coverage/
+playwright-report/
+test-results/
+reports/
+.aistudio/
+CHANGELOG.md
+REPORT.md
+README.md
+bun.lock

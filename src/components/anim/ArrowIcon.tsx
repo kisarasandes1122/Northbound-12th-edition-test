@@ -1,10 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { EXPO_OUT } from '../../lib/smoothScroll';
+import { EXPO_OUT } from '../../lib/constants';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface ArrowIconProps {
   className?: string;
@@ -24,36 +20,48 @@ export function ArrowIcon({
 
   useLayoutEffect(() => {
     const svg = svgRef.current;
-    if (!svg || reducedMotion) return;
+    if (!svg || reducedMotion || immediate) return;
 
-    const paths = Array.from(svg.querySelectorAll('path'));
+    let cancelled = false;
+    let ctx: { revert: () => void } | null = null;
 
-    const ctx = gsap.context(() => {
-      paths.forEach((path) => {
-        const length = path.getTotalLength();
-        gsap.set(path, {
-          strokeDasharray: length,
-          strokeDashoffset: length,
-        });
-      });
+    void Promise.all([import('gsap'), import('gsap/ScrollTrigger')]).then(
+      ([{ default: gsap }, { ScrollTrigger }]) => {
+        if (cancelled) return;
+        gsap.registerPlugin(ScrollTrigger);
+        const paths = Array.from(svg.querySelectorAll('path'));
 
-      gsap.to(paths, {
-        strokeDashoffset: 0,
-        duration: 0.9,
-        stagger: 0.12,
-        ease: EXPO_OUT,
-        scrollTrigger: immediate
-          ? undefined
-          : {
+        ctx = gsap.context(() => {
+          paths.forEach((path) => {
+            const length = path.getTotalLength();
+            gsap.set(path, {
+              strokeDasharray: length,
+              strokeDashoffset: length,
+            });
+          });
+
+          gsap.to(paths, {
+            strokeDashoffset: 0,
+            duration: 0.9,
+            stagger: 0.12,
+            ease: EXPO_OUT,
+            scrollTrigger: {
               trigger: svg,
               start: 'top 92%',
               once: true,
             },
-      });
-    }, svgRef);
+          });
+        }, svgRef);
+      }
+    );
 
-    return () => ctx.revert();
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
   }, [immediate, reducedMotion]);
+
+  const immediateClass = immediate && !reducedMotion ? 'nb-arrow-immediate' : '';
 
   return (
     <svg
@@ -63,20 +71,10 @@ export function ArrowIcon({
       viewBox="0 0 24 24"
       fill="none"
       aria-hidden="true"
-      className={`shrink-0 ${className}`}
+      className={`shrink-0 ${immediateClass} ${className}`.trim()}
     >
-      <path
-        d="M5 19L19 5"
-        stroke="currentColor"
-        strokeWidth={strokeWidth}
-        strokeLinecap="square"
-      />
-      <path
-        d="M8 5H19V16"
-        stroke="currentColor"
-        strokeWidth={strokeWidth}
-        strokeLinecap="square"
-      />
+      <path d="M5 19L19 5" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="square" />
+      <path d="M8 5H19V16" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="square" />
     </svg>
   );
 }

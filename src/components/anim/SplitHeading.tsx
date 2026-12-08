@@ -1,11 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import SplitType from 'split-type';
-import { EXPO_OUT } from '../../lib/smoothScroll';
+import type SplitTypeInstance from 'split-type';
+import { EXPO_OUT } from '../../lib/constants';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface SplitHeadingProps {
   children: string;
@@ -32,80 +28,102 @@ export function SplitHeading({
     if (!container || !textEl) return;
 
     if (reducedMotion) {
-      const ctx = gsap.context(() => {
+      return;
+    }
+
+    let cancelled = false;
+    let split: SplitTypeInstance | null = null;
+    let ctx: { revert: () => void } | null = null;
+    let resizeObserver: ResizeObserver | null = null;
+    let resizeTimer: number | null = null;
+    let lastWidth = container.clientWidth;
+
+    const setupSplit = (
+      gsap: typeof import('gsap').default,
+      SplitTypeCtor: typeof SplitTypeInstance,
+      animate: boolean
+    ) => {
+      if (cancelled) return;
+      ctx?.revert();
+      split?.revert();
+
+      split = new SplitTypeCtor(textEl, { types: 'lines,chars' });
+
+      if (split.lines) {
+        split.lines.forEach((line) => {
+          line.style.overflow = 'hidden';
+          line.style.perspective = '1000px';
+        });
+      }
+
+      if (!animate) return;
+
+      const chars = split.chars ?? [];
+      ctx = gsap.context(() => {
         gsap.fromTo(
-          textEl,
-          { opacity: 0 },
+          chars,
           {
+            y: 100,
+            rotateX: -90,
+            opacity: 0,
+            transformOrigin: '50% 100%',
+          },
+          {
+            y: 0,
+            rotateX: 0,
             opacity: 1,
-            duration: 0.25,
+            duration: 1.2,
+            stagger: 0.02,
             delay,
+            ease: EXPO_OUT,
             scrollTrigger: immediate
               ? undefined
               : {
                   trigger: container,
-                  start: 'top 90%',
+                  start: 'top 88%',
                   once: true,
                 },
           }
         );
       }, containerRef);
+    };
 
-      return () => ctx.revert();
-    }
+    void Promise.all([import('gsap'), import('gsap/ScrollTrigger'), import('split-type')]).then(
+      ([{ default: gsap }, { ScrollTrigger }, { default: SplitTypeCtor }]) => {
+        if (cancelled) return;
+        gsap.registerPlugin(ScrollTrigger);
+        setupSplit(gsap, SplitTypeCtor, true);
 
-    const split = new SplitType(textEl, { types: 'lines,chars' });
-
-    if (split.lines) {
-      split.lines.forEach((line) => {
-        line.style.overflow = 'hidden';
-        line.style.perspective = '1000px';
-      });
-    }
-
-    const chars = split.chars ?? [];
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        chars,
-        {
-          y: 100,
-          rotateX: -90,
-          opacity: 0,
-          transformOrigin: '50% 100%',
-        },
-        {
-          y: 0,
-          rotateX: 0,
-          opacity: 1,
-          duration: 1.2,
-          stagger: 0.02,
-          delay,
-          ease: EXPO_OUT,
-          scrollTrigger: immediate
-            ? undefined
-            : {
-                trigger: container,
-                start: 'top 88%',
-                once: true,
-              },
+        if (typeof ResizeObserver !== 'undefined') {
+          resizeObserver = new ResizeObserver(() => {
+            const nextWidth = container.clientWidth;
+            if (Math.abs(nextWidth - lastWidth) < 4) return;
+            lastWidth = nextWidth;
+            if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+            resizeTimer = window.setTimeout(() => {
+              setupSplit(gsap, SplitTypeCtor, false);
+            }, 180);
+          });
+          resizeObserver.observe(container);
         }
-      );
-    }, containerRef);
+      }
+    );
 
     return () => {
-      ctx.revert();
-      split.revert();
+      cancelled = true;
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      resizeObserver?.disconnect();
+      ctx?.revert();
+      split?.revert();
     };
   }, [children, delay, immediate, reducedMotion]);
 
   return (
     <div ref={containerRef} className="overflow-hidden">
-      <Tag
-        key={children}
-        ref={textRef as React.RefObject<never>}
-        className={className}
-      >
-        {children}
+      <Tag key={children} aria-label={children} className={className}>
+        <span ref={textRef} aria-hidden="true" className="block">
+          {children}
+        </span>
       </Tag>
     </div>
   );

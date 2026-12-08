@@ -1,11 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
+import { useState } from 'react';
 import { SiteContent } from '../content/content';
-import { EXPO_OUT } from '../lib/smoothScroll';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { ArrowIcon } from '../components/anim/ArrowIcon';
 import { Reveal } from '../components/anim/Reveal';
 import { SplitHeading } from '../components/anim/SplitHeading';
+import { ResponsivePicture } from '../components/common/ResponsivePicture';
 import { GenerativeCanvas } from '../components/hero/GenerativeCanvas';
 import { NorthboundLogo } from '../components/layout/NorthboundLogo';
 
@@ -15,43 +14,23 @@ interface HeroProps {
 }
 
 export function Hero({ content, onOpenTickets }: HeroProps) {
-  const [heroImgLoaded, setHeroImgLoaded] = useState(false);
   const [heroImgError, setHeroImgError] = useState(false);
-  const heroRef = useRef<HTMLElement>(null);
   const reducedMotion = useReducedMotion();
 
-  useLayoutEffect(() => {
-    const heroEl = heroRef.current;
-    if (!heroEl || reducedMotion) return;
-
-    const ctx = gsap.context(() => {
-      const panels = heroEl.querySelectorAll('[data-intro-panel]');
-      gsap.from(panels, {
-        yPercent: 100,
-        duration: 1.6,
-        stagger: 0.12,
-        ease: EXPO_OUT,
-      });
-    }, heroRef);
-
-    return () => ctx.revert();
-  }, [reducedMotion]);
-
   return (
-    <section id="hero" ref={heroRef} aria-label="Hero" className="pt-[12px] pb-[24px]">
+    <section id="hero" aria-label={content.hero.sectionAria} className="pt-[12px] pb-[24px]">
       <div className="nb-grid">
         {/* ROW 1: Giant white type over Black Block, Peach Square, and Blue Panel with Logo */}
         <div className="col-span-6 lg:col-span-12">
           <div className="relative grid grid-cols-6 gap-[24px] lg:grid-cols-12">
             {/* Black Block */}
             <div className="col-span-6 flex min-h-[210px] flex-col justify-between rounded-[5px] bg-[var(--ink)] p-[20px] lg:col-span-6 lg:min-h-[420px] lg:p-[28px]">
+              <h1 className="sr-only">
+                {`${content.meta.siteName} ${content.hero.headlineLines[2]} — ${content.hero.editionTag}`}
+              </h1>
               <p className="type-small text-[var(--muted)]">{content.hero.editionTag}</p>
-              <div className="lg:hidden">
-                <SplitHeading
-                  as="h1"
-                  immediate
-                  className="type-h1 text-[var(--white)] uppercase"
-                >
+              <div aria-hidden="true" className="lg:hidden">
+                <SplitHeading as="div" immediate className="type-h1 text-[var(--white)] uppercase">
                   {content.hero.headlineLines[0]}
                 </SplitHeading>
                 <SplitHeading
@@ -69,7 +48,9 @@ export function Hero({ content, onOpenTickets }: HeroProps) {
             <div className="col-span-3 overflow-hidden rounded-[5px] lg:col-span-3">
               <div
                 data-intro-panel="peach"
-                className="bg-grad-peach flex aspect-square h-full w-full items-end rounded-[5px] p-[16px] lg:aspect-auto lg:min-h-[420px] lg:p-[28px]"
+                className={`bg-grad-peach flex aspect-square h-full w-full items-end rounded-[5px] p-[16px] lg:aspect-auto lg:min-h-[420px] lg:p-[28px] ${
+                  reducedMotion ? '' : 'nb-intro-panel'
+                }`}
               >
                 <span className="type-h3 text-[var(--white)] lg:hidden">
                   {content.hero.headlineLines[2]}
@@ -81,16 +62,24 @@ export function Hero({ content, onOpenTickets }: HeroProps) {
             <div className="col-span-3 overflow-hidden rounded-[5px] lg:col-span-3">
               <div
                 data-intro-panel="blue"
-                className="bg-grad-blue flex aspect-square h-full w-full items-center justify-center rounded-[5px] p-[16px] lg:aspect-auto lg:min-h-[420px] lg:p-[28px]"
+                className={`bg-grad-blue flex aspect-square h-full w-full items-center justify-center rounded-[5px] p-[16px] lg:aspect-auto lg:min-h-[420px] lg:p-[28px] ${
+                  reducedMotion ? '' : 'nb-intro-panel-delay'
+                }`}
               >
-                <NorthboundLogo size={148} className="h-[96px] w-[96px] lg:h-[160px] lg:w-[160px]" />
+                <NorthboundLogo
+                  size={148}
+                  className="h-[96px] w-[96px] lg:h-[160px] lg:w-[160px]"
+                />
               </div>
             </div>
 
             {/* Desktop Giant White Type Spanning Black Block & Peach Square */}
-            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 hidden flex-col justify-end p-[28px] lg:flex">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 z-10 hidden flex-col justify-end p-[28px] lg:flex"
+            >
               <SplitHeading
-                as="h1"
+                as="div"
                 immediate
                 delay={0.45}
                 className="type-h1 text-[var(--white)] uppercase"
@@ -130,7 +119,7 @@ export function Hero({ content, onOpenTickets }: HeroProps) {
             {content.hero.dateBlockTitle}
           </SplitHeading>
           <Reveal immediate delay={0.7}>
-            <p className="type-small mt-[16px] text-[var(--muted)]">
+            <p className="type-small mt-[16px] text-[var(--muted-light)]">
               {content.hero.dateBlockLocation}
             </p>
           </Reveal>
@@ -160,12 +149,12 @@ export function Hero({ content, onOpenTickets }: HeroProps) {
             </div>
 
             <div className="relative z-10 mt-[24px] overflow-hidden">
-              <span className="block text-[3.4rem] leading-[0.95] tracking-[-0.03em] uppercase transition-transform duration-400 ease-[var(--ease-expo-out)] group-hover:-translate-y-full lg:text-[4.6rem]">
+              <span className="block text-[clamp(2.4rem,8.5vw,3.4rem)] leading-[0.95] tracking-[-0.03em] uppercase transition-transform duration-400 ease-[var(--ease-expo-out)] group-hover:-translate-y-full lg:text-[4.6rem]">
                 {content.hero.megaCtaLabel}
               </span>
               <span
                 aria-hidden="true"
-                className="absolute inset-0 block translate-y-full text-[3.4rem] leading-[0.95] tracking-[-0.03em] text-[var(--accent)] uppercase transition-transform duration-400 ease-[var(--ease-expo-out)] group-hover:translate-y-0 lg:text-[4.6rem]"
+                className="absolute inset-0 block translate-y-full text-[clamp(2.4rem,8.5vw,3.4rem)] leading-[0.95] tracking-[-0.03em] text-[var(--accent)] uppercase transition-transform duration-400 ease-[var(--ease-expo-out)] group-hover:translate-y-0 lg:text-[4.6rem]"
               >
                 {content.hero.megaCtaLabel}
               </span>
@@ -194,19 +183,16 @@ export function Hero({ content, onOpenTickets }: HeroProps) {
 
         <div className="relative col-span-6 min-h-[280px] overflow-hidden rounded-[5px] bg-[var(--ink)] lg:col-span-7 lg:min-h-[420px]">
           {!heroImgError && (
-            <img
+            <ResponsivePicture
               src={content.hero.visualImage}
               alt={content.hero.visualAlt}
               width={1600}
               height={900}
-              loading="eager"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onLoad={() => setHeroImgLoaded(true)}
+              sizes="(min-width: 1024px) 58vw, 100vw"
+              priority
               onError={() => setHeroImgError(true)}
-              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
-                heroImgLoaded ? 'opacity-70' : 'opacity-0'
-              }`}
+              className="absolute inset-0 block h-full w-full"
+              imgClassName="h-full w-full object-cover opacity-70"
             />
           )}
 

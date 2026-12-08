@@ -1,13 +1,9 @@
-import { useLayoutEffect, useRef } from 'react';
-import gsap from 'gsap';
 import { Menu, X } from 'lucide-react';
-import { Locale, SiteContent } from '../../content/content';
-import { EXPO_OUT } from '../../lib/smoothScroll';
+import { SiteContent } from '../../content/content';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 interface HeaderProps {
   content: SiteContent;
-  locale: Locale;
   onToggleLocale: () => void;
   activeDrawer: 'none' | 'nav' | 'tickets';
   onToggleNav: () => void;
@@ -17,7 +13,6 @@ interface HeaderProps {
 
 export function Header({
   content,
-  locale,
   onToggleLocale,
   activeDrawer,
   onToggleNav,
@@ -26,47 +21,15 @@ export function Header({
 }: HeaderProps) {
   const isNavOpen = activeDrawer === 'nav';
   const isTicketsOpen = activeDrawer === 'tickets';
-  const headerRef = useRef<HTMLElement>(null);
-  const desktopRailRef = useRef<HTMLElement>(null);
-  const mobileBarRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
 
-  useLayoutEffect(() => {
-    if (reducedMotion) return;
-
-    const ctx = gsap.context(() => {
-      const mm = gsap.matchMedia();
-
-      mm.add('(min-width: 1024px)', () => {
-        if (!desktopRailRef.current) return;
-        gsap.from(desktopRailRef.current, {
-          xPercent: 100,
-          duration: 0.9,
-          delay: 0.3,
-          ease: EXPO_OUT,
-        });
-      });
-
-      mm.add('(max-width: 1023px)', () => {
-        if (!mobileBarRef.current) return;
-        gsap.from(mobileBarRef.current, {
-          yPercent: -100,
-          duration: 0.85,
-          delay: 0.25,
-          ease: EXPO_OUT,
-        });
-      });
-    }, headerRef);
-
-    return () => ctx.revert();
-  }, [reducedMotion]);
-
   return (
-    <header ref={headerRef} aria-label="Primary navigation">
+    <header aria-label={content.header.primaryNavAria}>
       {/* Desktop Fixed Vertical Right Rail (65px wide) */}
       <aside
-        ref={desktopRailRef}
-        className="fixed top-0 right-0 z-50 hidden h-screen w-[65px] flex-col items-center justify-between border-l border-black/10 bg-[var(--white)] lg:flex"
+        className={`nb-h-viewport fixed top-0 right-0 z-50 hidden w-[calc(65px+env(safe-area-inset-right,0px))] flex-col items-center justify-between border-l border-black/10 bg-[var(--white)] pr-[env(safe-area-inset-right,0px)] lg:flex ${
+          reducedMotion ? '' : 'nb-header-rail'
+        }`}
       >
         {/* Top: Hamburger + Site Name */}
         <div className="flex w-full flex-col items-center">
@@ -89,12 +52,15 @@ export function Header({
             className="mt-[20px] select-none py-[8px] text-[1.4rem] tracking-[0.06em] text-[var(--ink)] uppercase transition-opacity hover:opacity-70"
             style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
           >
-            {content.meta.siteName} {locale === 'en' ? '12TH' : '12E'}
+            {content.meta.siteName} {content.meta.editionShort}
           </a>
         </div>
 
         {/* Middle: 3 Vertical Links */}
-        <nav aria-label="Section shortcuts" className="flex flex-col items-center gap-[24px]">
+        <nav
+          aria-label={content.header.sectionNavAria}
+          className="flex flex-col items-center gap-[24px]"
+        >
           {content.header.verticalLinks.map((link) => (
             <a
               key={link.id}
@@ -116,7 +82,7 @@ export function Header({
           <button
             type="button"
             onClick={onToggleLocale}
-            aria-label={content.header.langToggleAria}
+            aria-label={`${content.header.langToggleLabel} — ${content.header.langToggleAria}`}
             className="flex h-[48px] w-full cursor-pointer items-center justify-center border-t border-black/10 text-[1.4rem] text-[var(--ink)] transition-colors duration-200 hover:bg-[var(--bg)]"
           >
             {content.header.langToggleLabel}
@@ -142,10 +108,11 @@ export function Header({
         </div>
       </aside>
 
-      {/* Mobile Fixed Top Bar (60px tall) */}
+      {/* Mobile Fixed Top Bar (60px tall + safe top inset) */}
       <div
-        ref={mobileBarRef}
-        className="fixed top-0 right-0 left-0 z-50 flex h-[60px] items-center justify-between border-b border-black/10 bg-[var(--white)] px-[12px] lg:hidden"
+        className={`fixed top-0 right-0 left-0 z-50 flex h-[calc(60px+env(safe-area-inset-top,0px))] items-center justify-between border-b border-black/10 bg-[var(--white)] pt-[env(safe-area-inset-top,0px)] pr-[max(12px,env(safe-area-inset-right,0px))] pl-[max(12px,env(safe-area-inset-left,0px))] lg:hidden ${
+          reducedMotion ? '' : 'nb-header-mobile'
+        }`}
       >
         <a
           href="#hero"
@@ -162,7 +129,7 @@ export function Header({
           <button
             type="button"
             onClick={onToggleLocale}
-            aria-label={content.header.langToggleAria}
+            aria-label={`${content.header.langToggleLabel} — ${content.header.langToggleAria}`}
             className="flex h-[40px] min-w-[40px] cursor-pointer items-center justify-center rounded-[5px] border border-black/15 px-[10px] text-[1.4rem] text-[var(--ink)] whitespace-nowrap shrink-0"
           >
             {content.header.langToggleLabel}

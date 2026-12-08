@@ -1,30 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
+import { useMatchMedia } from '../../hooks/useMatchMedia';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 type CursorMode = 'default' | 'next' | 'cta';
 
 export function Cursor() {
   const reducedMotion = useReducedMotion();
+  const finePointer = useMatchMedia('(pointer: fine) and (hover: hover)');
   const cursorRef = useRef<HTMLDivElement>(null);
-  const [enabled, setEnabled] = useState(false);
+  const [touchDetected, setTouchDetected] = useState(false);
   const [mode, setMode] = useState<CursorMode>('default');
+  const enabled = !reducedMotion && finePointer && !touchDetected;
 
   useEffect(() => {
-    if (typeof window === 'undefined' || reducedMotion) {
-      setEnabled(false);
-      return;
-    }
-
-    const finePointer =
-      window.matchMedia('(pointer: fine)').matches &&
-      window.matchMedia('(hover: hover)').matches;
-
-    if (!finePointer) {
-      setEnabled(false);
-      return;
-    }
-
-    setEnabled(true);
+    if (!enabled) return;
 
     const state = {
       x: -200,
@@ -80,7 +69,7 @@ export function Cursor() {
     };
 
     const onTouchStart = () => {
-      setEnabled(false);
+      setTouchDetected(true);
     };
 
     window.addEventListener('mousemove', onMouseMove, { passive: true });
@@ -97,8 +86,10 @@ export function Cursor() {
 
       const el = cursorRef.current;
       if (el) {
+        const isActive = state.scale > 0.02;
         el.style.transform = `translate3d(${state.x - 75}px, ${state.y - 75}px, 0) scale(${state.scale})`;
-        el.style.opacity = state.scale > 0.02 ? '1' : '0';
+        el.style.opacity = isActive ? '1' : '0';
+        el.style.willChange = isActive ? 'transform' : 'auto';
       }
 
       rafId = requestAnimationFrame(render);
@@ -114,7 +105,7 @@ export function Cursor() {
       document.removeEventListener('mouseleave', onMouseLeave);
       window.removeEventListener('touchstart', onTouchStart);
     };
-  }, [reducedMotion]);
+  }, [enabled]);
 
   if (!enabled) return null;
 
@@ -122,7 +113,7 @@ export function Cursor() {
     <div
       ref={cursorRef}
       aria-hidden="true"
-      className="pointer-events-none fixed top-0 left-0 z-[100] flex h-[150px] w-[150px] items-center justify-center rounded-full bg-[var(--accent)] text-[var(--ink)] opacity-0 will-change-transform"
+      className="pointer-events-none fixed top-0 left-0 z-[100] flex h-[150px] w-[150px] items-center justify-center rounded-full bg-[var(--accent)] text-[var(--ink)] opacity-0"
     >
       {mode === 'next' ? (
         <svg width="38" height="38" viewBox="0 0 24 24" fill="none">

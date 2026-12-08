@@ -1,10 +1,12 @@
 import { ReactNode, useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
+import { CustomEase } from 'gsap/CustomEase';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SNAP_EASE } from '../../lib/smoothScroll';
+import { SNAP_EASE } from '../../lib/constants';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger, CustomEase);
+CustomEase.create(SNAP_EASE, '1,0,0.25,0.995');
 
 export type WipeGradient = 'pink' | 'orange' | 'purple';
 
@@ -21,12 +23,7 @@ const GRADIENT_CLASS: Record<WipeGradient, string> = {
   purple: 'bg-grad-purple',
 };
 
-export function GradientWipe({
-  children,
-  gradient,
-  className = '',
-  delay = 0,
-}: GradientWipeProps) {
+export function GradientWipe({ children, gradient, className = '', delay = 0 }: GradientWipeProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
@@ -56,12 +53,15 @@ export function GradientWipe({
 
       gsap.fromTo(
         overlay,
-        { yPercent: 0 },
+        { yPercent: 0, willChange: 'transform' },
         {
           yPercent: 100,
           duration: 1,
           delay,
           ease: SNAP_EASE,
+          onComplete: () => {
+            overlay.style.willChange = 'auto';
+          },
           scrollTrigger: {
             trigger: wrapper,
             start: 'top 85%',
@@ -71,19 +71,19 @@ export function GradientWipe({
       );
     }, wrapperRef);
 
-    return () => ctx.revert();
+    return () => {
+      overlay.style.willChange = 'auto';
+      ctx.revert();
+    };
   }, [delay, reducedMotion]);
 
   return (
-    <div
-      ref={wrapperRef}
-      className={`relative overflow-hidden rounded-[5px] ${className}`}
-    >
+    <div ref={wrapperRef} className={`relative overflow-hidden rounded-[5px] ${className}`}>
       {children}
       <div
         ref={overlayRef}
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 z-10 will-change-transform ${GRADIENT_CLASS[gradient]}`}
+        className={`pointer-events-none absolute inset-0 z-10 ${GRADIENT_CLASS[gradient]}`}
       />
     </div>
   );

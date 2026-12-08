@@ -68,14 +68,14 @@ export function WordsCarousel({ content }: WordsCarouselProps) {
     return (
       <section
         id="words-carousel"
-        aria-label="Summit pillars"
+        aria-label={content.wordsCarousel.sectionAria}
         className="bg-[var(--ink)] py-[96px] text-[var(--white)]"
       >
         <ul className="flex flex-col items-center gap-[24px]">
           {words.map((word) => (
             <li
               key={word}
-              className="text-[6rem] leading-none tracking-[-0.03em] lg:text-[15rem]"
+              className="text-[clamp(4rem,13.5vw,6rem)] leading-none tracking-[-0.03em] lg:text-[15rem]"
             >
               {word}
             </li>
@@ -89,11 +89,11 @@ export function WordsCarousel({ content }: WordsCarouselProps) {
     <section
       id="words-carousel"
       ref={sectionRef}
-      aria-label="Summit pillars"
-      className="relative h-[250vh] bg-[var(--ink)] lg:h-[400vh]"
+      aria-label={content.wordsCarousel.sectionAria}
+      className="relative h-[250svh] bg-[var(--ink)] lg:h-[400svh]"
     >
       <div
-        className="sticky top-0 flex h-screen w-full items-center justify-center overflow-hidden px-[12px]"
+        className="nb-h-viewport sticky top-0 flex w-full items-center justify-center overflow-hidden px-[12px]"
         style={{ perspective: '70rem' }}
       >
         <ul
@@ -104,7 +104,7 @@ export function WordsCarousel({ content }: WordsCarouselProps) {
           {words.map((word) => (
             <li
               key={word}
-              className="absolute inset-0 flex select-none items-center justify-center whitespace-nowrap text-[6rem] leading-none tracking-[-0.03em] text-[var(--white)] lg:text-[15rem]"
+              className="absolute inset-0 flex select-none items-center justify-center whitespace-nowrap text-[clamp(4rem,13.5vw,6rem)] leading-none tracking-[-0.03em] text-[var(--white)] lg:text-[15rem]"
               style={{
                 backfaceVisibility: 'hidden',
                 WebkitBackfaceVisibility: 'hidden',

@@ -73,6 +73,7 @@ export interface FeaturedCardItem {
 export interface PartnerItem {
   id: string;
   name: string;
+  wordmark: string;
   tier: string;
   city: string;
   logoVariant: 'boreal' | 'laurentian' | 'atelier' | 'nordic';
@@ -82,11 +83,18 @@ export interface SiteContent {
   meta: {
     siteName: string;
     edition: string;
+    editionShort: string;
+    fallbackBadge: string;
     city: string;
     venue: string;
     skipToContent: string;
+    eventStartIso: string;
+    eventEndIso: string;
+    jsonLdDescription: string;
   };
   header: {
+    primaryNavAria: string;
+    sectionNavAria: string;
     verticalLinks: NavLinkItem[];
     getPassesLabel: string;
     langToggleLabel: string;
@@ -105,13 +113,22 @@ export interface SiteContent {
     heading: string;
     subheading: string;
     currencyCode: string;
+    currencySymbol: string;
     selectCta: string;
     selectedCta: string;
+    checkoutCta: string;
+    checkoutBaseUrl: string;
+    utmParams: {
+      source: string;
+      medium: string;
+      campaign: string;
+    };
     confirmationTitle: string;
     confirmationNote: string;
     tiers: TicketTier[];
   };
   hero: {
+    sectionAria: string;
     headlineLines: string[];
     editionTag: string;
     dateBlockTitle: string;
@@ -124,27 +141,8 @@ export interface SiteContent {
     visualImage: string;
     visualAlt: string;
   };
-  verificationSection: {
-    kicker: string;
-    title: string;
-    intro: string;
-    ctaPrimary: string;
-    ctaSecondary: string;
-    ctaTertiary: string;
-    cards: {
-      id: string;
-      label: string;
-      title: string;
-      copy: string;
-      gradient: 'pink' | 'orange' | 'purple';
-      image: string;
-      imageAlt: string;
-      width: number;
-      height: number;
-    }[];
-    scrollHint: string;
-  };
   wordsCarousel: {
+    sectionAria: string;
     words: [string, string, string];
   };
   speakers: {
@@ -156,12 +154,19 @@ export interface SiteContent {
     items: SpeakerItem[];
   };
   videoBanner: {
+    sectionAria: string;
     headline: string;
     paragraphs: [string, string];
     image: string;
     imageAlt: string;
+    videoMp4: string;
+    videoWebm: string;
+    videoPauseLabel: string;
+    videoPlayLabel: string;
   };
   tabbedCarousel: {
+    sectionAria: string;
+    tablistAria: string;
     prevAria: string;
     nextAria: string;
     tracks: TabbedTrackItem[];
@@ -172,12 +177,16 @@ export interface SiteContent {
     seeAllHref: string;
     prevAria: string;
     nextAria: string;
+    carouselRoleDescription: string;
+    progressSliderAria: string;
     cards: HighlightCardItem[];
   };
   stats: {
+    sectionAria: string;
     rows: StatRowItem[];
   };
   featuredContent: {
+    sectionAria: string;
     closeAria: string;
     cards: FeaturedCardItem[];
   };
@@ -217,9 +226,12 @@ export interface SiteContent {
     };
   };
   footer: {
+    sectionAria: string;
     newsletterHeading: string;
     newsletterPlaceholder: string;
     newsletterSubmitLabel: string;
+    newsletterSubmittingLabel: string;
+    newsletterHoneypotLabel: string;
     newsletterSuccess: string;
     newsletterError: string;
     columns: {
@@ -229,6 +241,7 @@ export interface SiteContent {
     socialHeading: string;
     socialLinks: NavLinkItem[];
     languageLabel: string;
+    languageToggleText: string;
     megaCtaTitle: string;
     megaCtaLabel: string;
     copyright: string;
@@ -241,11 +254,19 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
     meta: {
       siteName: 'NORTHBOUND',
       edition: '12th edition',
+      editionShort: '12TH',
+      fallbackBadge: 'NORTHBOUND 12TH',
       city: 'Montréal, QC',
       venue: 'Place des Arts & Palais des Congrès',
       skipToContent: 'Skip to main content',
+      eventStartIso: '2027-10-13T09:00:00-04:00',
+      eventEndIso: '2027-10-15T18:00:00-04:00',
+      jsonLdDescription:
+        'Montreal Technology & Leadership Summit uniting 4,200 builders, CTOs, founders, and capital allocators.',
     },
     header: {
+      primaryNavAria: 'Primary navigation',
+      sectionNavAria: 'Section shortcuts',
       verticalLinks: [
         { id: 'program', label: 'Program', href: '#tabbed-carousel' },
         { id: 'speakers', label: 'Speakers', href: '#speakers' },
@@ -275,8 +296,16 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       heading: 'Summit Passes',
       subheading: 'All passes are priced in USD and include full bilingual translation.',
       currencyCode: 'USD',
+      currencySymbol: '$',
       selectCta: 'Select Pass',
       selectedCta: 'Pass Selected',
+      checkoutCta: 'Continue to Checkout',
+      checkoutBaseUrl: 'https://tickets.northbound-summit.com/2027',
+      utmParams: {
+        source: 'northbound_web',
+        medium: 'pass_drawer',
+        campaign: 'montreal_12th_edition',
+      },
       confirmationTitle: 'Pass held in your itinerary',
       confirmationNote:
         'Group allocations and invoice billing are handled at checkout. Select another tier above to compare access.',
@@ -326,6 +355,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       ],
     },
     hero: {
+      sectionAria: 'NORTHBOUND 12th edition hero',
       headlineLines: ['NORTH', 'BOUND', '12TH'],
       editionTag: '12th edition · Montréal Tech & Leadership Summit',
       dateBlockTitle: 'OCT 13–15',
@@ -338,43 +368,11 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
         'Four thousand founders, CTOs, and capital allocators gathering in downtown Montréal to examine durable software, applied AI infrastructure, and industrial leadership.',
       mediaCaption: 'Main Auditorium · Place des Arts, Montréal',
       visualImage: '/src/assets/images/hero_summit_stage_1796747485967.jpg',
-      visualAlt: 'Monumental concrete conference auditorium in Montréal with sunlight beams across the main stage',
-    },
-    verificationSection: {
-      kicker: 'Phase 1 Motion & Grid Verification',
-      title: 'BUILT FOR SCALE',
-      intro:
-        'Temporary verification stage exercising Lenis smooth scroll, 3D SplitType character headers, directional GradientWipes, scrubbed ParallaxImage frames, and ArrowIcon stroke drawing.',
-      ctaPrimary: 'Reserve Early Bird',
-      ctaSecondary: 'Explore Architecture',
-      ctaTertiary: 'Download Prospectus',
-      scrollHint: 'Scroll to test GSAP ScrollTrigger & Lenis sync',
-      cards: [
-        {
-          id: 'verify-portrait',
-          label: '01. Parallax & Pink Wipe',
-          title: 'Keynote Leadership Portraits',
-          copy: 'Directional snap-eased gradient reveal paired with scrubbed vertical image parallax.',
-          gradient: 'pink',
-          image: '/src/assets/images/summit_keynote_portrait_1796747485198.jpg',
-          imageAlt: 'Executive speaker portrait against charcoal architectural concrete',
-          width: 900,
-          height: 1200,
-        },
-        {
-          id: 'verify-atrium',
-          label: '02. Parallax & Purple Wipe',
-          title: 'Montréal Forum Pavilions',
-          copy: 'Zero layout shift image frames using explicit dimensions and resilient fallback surfaces.',
-          gradient: 'purple',
-          image: '/src/assets/images/montreal_forum_atrium_1796747485933.jpg',
-          imageAlt: 'Glass and steel Montréal convention atrium at dusk',
-          width: 1200,
-          height: 900,
-        },
-      ],
+      visualAlt:
+        'Monumental concrete conference auditorium in Montréal with sunlight beams across the main stage',
     },
     wordsCarousel: {
+      sectionAria: 'Summit pillars',
       words: ['Share.', 'Connect.', 'Learn.'],
     },
     speakers: {
@@ -418,6 +416,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       ],
     },
     videoBanner: {
+      sectionAria: 'Twelve editions in Montréal',
       headline: 'TWELVE EDITIONS IN MONTRÉAL',
       paragraphs: [
         'Each October, Place des Arts and Palais des Congrès transform into a working forum for engineering rigor and executive strategy.',
@@ -425,8 +424,14 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       ],
       image: '/src/assets/images/montreal_forum_atrium_1796747485933.jpg',
       imageAlt: 'Downtown Montréal glass and steel convention atrium illuminated at dusk',
+      videoMp4: '/media/summit-atrium.mp4',
+      videoWebm: '/media/summit-atrium.webm',
+      videoPauseLabel: 'Pause background motion',
+      videoPlayLabel: 'Play background motion',
     },
     tabbedCarousel: {
+      sectionAria: 'Summit formats',
+      tablistAria: 'Format tabs',
       prevAria: 'Previous format',
       nextAria: 'Next format',
       tracks: [
@@ -448,7 +453,8 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
           description:
             'Small-group architecture teardowns and engineering roundtables in Old Montréal lofts focused on sovereign compute and resilient teams.',
           image: '/src/assets/images/summit_labs_workshop_1796747990192.jpg',
-          imageAlt: 'Software architects gathered around system diagrams in a Montréal industrial studio',
+          imageAlt:
+            'Software architects gathered around system diagrams in a Montréal industrial studio',
           secondaryImage: '/src/assets/images/montreal_forum_atrium_1796747485933.jpg',
           secondaryImageAlt: 'Glass and steel Montréal convention atrium at dusk',
         },
@@ -470,7 +476,8 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
           description:
             'Tactile prototype showcases and unscheduled afternoon salons where founders test kinetic hardware, motion interfaces, and emerging tools.',
           image: '/src/assets/images/summit_open_play_1796747990909.jpg',
-          imageAlt: 'Technologists exploring modular kinetic prototypes in a sunlit Montréal pavilion',
+          imageAlt:
+            'Technologists exploring modular kinetic prototypes in a sunlit Montréal pavilion',
           secondaryImage: '/src/assets/images/speaker_portrait_claire_1796747769617.jpg',
           secondaryImageAlt: 'Systems architect in a glass and concrete studio',
         },
@@ -482,6 +489,8 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       seeAllHref: '#stats',
       prevAria: 'Previous highlight',
       nextAria: 'Next highlight',
+      carouselRoleDescription: 'carousel',
+      progressSliderAria: 'Highlights carousel progress',
       cards: [
         {
           id: 'hl-1',
@@ -526,38 +535,44 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       ],
     },
     stats: {
+      sectionAria: 'Conference statistics',
       rows: [
         {
           id: 'st-1',
           value: 4200,
           suffix: '+',
           label: 'Builders',
-          context: 'Senior founders, engineering VPs, and technical directors converging across Montréal.',
+          context:
+            'Senior founders, engineering VPs, and technical directors converging across Montréal.',
         },
         {
           id: 'st-2',
           value: 14500,
           suffix: '+',
           label: 'Connections',
-          context: 'Curated roundtable introductions, technical office hours, and partner briefings.',
+          context:
+            'Curated roundtable introductions, technical office hours, and partner briefings.',
         },
         {
           id: 'st-3',
           value: 120,
           suffix: '+',
           label: 'Sessions',
-          context: 'Mainstage dialogues, architecture labs, and evening spatial performances over three days.',
+          context:
+            'Mainstage dialogues, architecture labs, and evening spatial performances over three days.',
         },
         {
           id: 'st-4',
           value: 38,
           suffix: '+',
           label: 'Countries',
-          context: 'Bilingual North American leadership paired with delegations from Europe and Asia-Pacific.',
+          context:
+            'Bilingual North American leadership paired with delegations from Europe and Asia-Pacific.',
         },
       ],
     },
     featuredContent: {
+      sectionAria: 'Featured publications',
       closeAria: 'Close brief reader',
       cards: [
         {
@@ -569,7 +584,8 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
           ctaLabel: 'Learn more',
           gradient: 'orange',
           image: '/src/assets/images/featured_benchmark_report_1796748263368.jpg',
-          imageAlt: 'Minimalist hardcover engineering reports and architectural scale on light concrete',
+          imageAlt:
+            'Minimalist hardcover engineering reports and architectural scale on light concrete',
           highlights: [
             '68-page quantitative study covering 240 Montréal, Toronto, and Boston engineering teams.',
             'Infrastructure spend per active engineer and sovereign compute adoption metrics.',
@@ -585,7 +601,8 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
           ctaLabel: 'Learn more',
           gradient: 'pink',
           image: '/src/assets/images/featured_keynote_archive_1796748260957.jpg',
-          imageAlt: 'Concrete auditorium seating looking toward a single illuminated keynote lectern',
+          imageAlt:
+            'Concrete auditorium seating looking toward a single illuminated keynote lectern',
           highlights: [
             '94 recorded sessions spanning core systems, hardware, and industrial AI.',
             'Downloadable architecture post-mortems reviewed live during Summit Labs.',
@@ -599,8 +616,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       ctaLabel: 'Become a partner',
       modal: {
         title: 'Partner with NORTHBOUND 12th',
-        subtitle:
-          'Host a technical lab, curate an executive salon, or anchor a Montréal pavilion.',
+        subtitle: 'Host a technical lab, curate an executive salon, or anchor a Montréal pavilion.',
         orgLabel: 'Organization',
         nameLabel: 'Contact Name',
         emailLabel: 'Work Email',
@@ -617,6 +633,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
         {
           id: 'p-1',
           name: 'Boreal Compute',
+          wordmark: 'BOREAL',
           tier: 'Founding Partner',
           city: 'Montréal',
           logoVariant: 'boreal',
@@ -624,6 +641,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
         {
           id: 'p-2',
           name: 'Laurentian Venture',
+          wordmark: 'LAURENTIAN',
           tier: 'Capital Partner',
           city: 'Montréal',
           logoVariant: 'laurentian',
@@ -631,6 +649,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
         {
           id: 'p-3',
           name: 'Atelier Système',
+          wordmark: 'ATELIER S.',
           tier: 'Design Partner',
           city: 'Québec',
           logoVariant: 'atelier',
@@ -638,6 +657,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
         {
           id: 'p-4',
           name: 'Nordic Grid Labs',
+          wordmark: 'NORDIC GRID',
           tier: 'Infrastructure Partner',
           city: 'Toronto',
           logoVariant: 'nordic',
@@ -661,9 +681,12 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       },
     },
     footer: {
+      sectionAria: 'Footer',
       newsletterHeading: 'Summit Dispatch',
       newsletterPlaceholder: 'Enter your work email',
       newsletterSubmitLabel: 'Subscribe',
+      newsletterSubmittingLabel: 'Subscribing…',
+      newsletterHoneypotLabel: 'Leave this field blank',
       newsletterSuccess: 'Subscribed. You will receive program and speaker dispatches.',
       newsletterError: 'Please enter a valid work email address.',
       columns: [
@@ -694,6 +717,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
         { id: 's-ig', label: 'Instagram', href: '#footer' },
       ],
       languageLabel: 'Language',
+      languageToggleText: 'English / Français',
       megaCtaTitle: 'Secure your seat at the table.',
       megaCtaLabel: 'Get Passes',
       copyright: '© 2027 NORTHBOUND Summit · Montréal, Québec',
@@ -707,11 +731,19 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
     meta: {
       siteName: 'NORTHBOUND',
       edition: '12e édition',
+      editionShort: '12E',
+      fallbackBadge: 'NORTHBOUND 12E',
       city: 'Montréal, QC',
       venue: 'Place des Arts & Palais des Congrès',
       skipToContent: 'Passer au contenu principal',
+      eventStartIso: '2027-10-13T09:00:00-04:00',
+      eventEndIso: '2027-10-15T18:00:00-04:00',
+      jsonLdDescription:
+        'Sommet technologique et leadership de Montréal réunissant 4 200 bâtisseurs, dirigeants techniques et fondateurs.',
     },
     header: {
+      primaryNavAria: 'Navigation principale',
+      sectionNavAria: 'Raccourcis de sections',
       verticalLinks: [
         { id: 'program', label: 'Programme', href: '#tabbed-carousel' },
         { id: 'speakers', label: 'Conférenciers', href: '#speakers' },
@@ -741,8 +773,16 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       heading: 'Laissez-passer',
       subheading: 'Tarifs affichés en USD avec traduction simultanée EN/FR incluse.',
       currencyCode: 'USD',
+      currencySymbol: '$',
       selectCta: 'Choisir ce billet',
       selectedCta: 'Billet sélectionné',
+      checkoutCta: 'Poursuivre vers la billetterie',
+      checkoutBaseUrl: 'https://tickets.northbound-summit.com/2027',
+      utmParams: {
+        source: 'northbound_web',
+        medium: 'pass_drawer',
+        campaign: 'montreal_12th_edition',
+      },
       confirmationTitle: 'Laissez-passer retenu dans votre sélection',
       confirmationNote:
         'La facturation d’équipe et les bons de commande sont gérés à l’étape suivante. Choisissez un autre palier pour comparer.',
@@ -792,6 +832,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       ],
     },
     hero: {
+      sectionAria: 'Présentation NORTHBOUND 12e édition',
       headlineLines: ['NORTH', 'BOUND', '12E ÉD.'],
       editionTag: '12e édition · Sommet Tech & Leadership de Montréal',
       dateBlockTitle: '13–15 OCT',
@@ -804,43 +845,11 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
         'Quatre mille fondateurs, directeurs techniques et investisseurs réunis au cœur de Montréal pour bâtir des infrastructures logicielles durables.',
       mediaCaption: 'Grande salle · Place des Arts, Montréal',
       visualImage: '/src/assets/images/hero_summit_stage_1796747485967.jpg',
-      visualAlt: 'Auditorium monumental en béton à Montréal baigné de lumière naturelle sur la scène',
-    },
-    verificationSection: {
-      kicker: 'Vérification Phase 1 · Mouvement & Grille',
-      title: 'CONÇU POUR DURER',
-      intro:
-        'Section temporaire validant le défilement fluide Lenis, les titres 3D SplitType, les volets GradientWipe, la parallaxe ParallaxImage et les flèches ArrowIcon.',
-      ctaPrimary: 'Réserver Early Bird',
-      ctaSecondary: 'Voir l’architecture',
-      ctaTertiary: 'Télécharger le dossier',
-      scrollHint: 'Faites défiler pour tester la synchronisation GSAP & Lenis',
-      cards: [
-        {
-          id: 'verify-portrait',
-          label: '01. Parallaxe & Volet Rose',
-          title: 'Portraits des Conférenciers',
-          copy: 'Révélation directionnelle par courbe snap couplée à une parallaxe verticale fluide.',
-          gradient: 'pink',
-          image: '/src/assets/images/summit_keynote_portrait_1796747485198.jpg',
-          imageAlt: 'Portrait éditorial d’un dirigeant technologique devant un mur de béton',
-          width: 900,
-          height: 1200,
-        },
-        {
-          id: 'verify-atrium',
-          label: '02. Parallaxe & Volet Violet',
-          title: 'Pavillons du Forum Montréal',
-          copy: 'Cadres d’images sans décalage de mise en page avec dimensions explicites et repli visuel.',
-          gradient: 'purple',
-          image: '/src/assets/images/montreal_forum_atrium_1796747485933.jpg',
-          imageAlt: 'Atrium moderne de verre et d’acier au centre-ville de Montréal au crépuscule',
-          width: 1200,
-          height: 900,
-        },
-      ],
+      visualAlt:
+        'Auditorium monumental en béton à Montréal baigné de lumière naturelle sur la scène',
     },
     wordsCarousel: {
+      sectionAria: 'Piliers du sommet',
       words: ['Partager.', 'Connecter.', 'Apprendre.'],
     },
     speakers: {
@@ -884,6 +893,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       ],
     },
     videoBanner: {
+      sectionAria: 'Douze éditions à Montréal',
       headline: 'DOUZE ÉDITIONS À MONTRÉAL',
       paragraphs: [
         'Chaque mois d’octobre, la Place des Arts et le Palais des Congrès deviennent un forum de rigueur technique et de stratégie.',
@@ -891,8 +901,14 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       ],
       image: '/src/assets/images/montreal_forum_atrium_1796747485933.jpg',
       imageAlt: 'Atrium de verre et d’acier au centre-ville de Montréal illuminé au crépuscule',
+      videoMp4: '/media/summit-atrium.mp4',
+      videoWebm: '/media/summit-atrium.webm',
+      videoPauseLabel: 'Mettre l’animation en pause',
+      videoPlayLabel: 'Reprendre l’animation',
     },
     tabbedCarousel: {
+      sectionAria: 'Formats du sommet',
+      tablistAria: 'Onglets des formats',
       prevAria: 'Format précédent',
       nextAria: 'Format suivant',
       tracks: [
@@ -936,7 +952,8 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
           description:
             'Démonstrations tactiles de prototypes matériels et salons ouverts l’après-midi pour expérimenter interfaces et outils.',
           image: '/src/assets/images/summit_open_play_1796747990909.jpg',
-          imageAlt: 'Participants testant des prototypes cinétiques dans un pavillon vitré à Montréal',
+          imageAlt:
+            'Participants testant des prototypes cinétiques dans un pavillon vitré à Montréal',
           secondaryImage: '/src/assets/images/speaker_portrait_claire_1796747769617.jpg',
           secondaryImageAlt: 'Architecte système dans un studio de verre et de béton',
         },
@@ -948,6 +965,8 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       seeAllHref: '#stats',
       prevAria: 'Temps fort précédent',
       nextAria: 'Temps fort suivant',
+      carouselRoleDescription: 'carrousel',
+      progressSliderAria: 'Progression du carrousel des temps forts',
       cards: [
         {
           id: 'hl-1',
@@ -992,6 +1011,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       ],
     },
     stats: {
+      sectionAria: 'Statistiques du sommet',
       rows: [
         {
           id: 'st-1',
@@ -1012,18 +1032,21 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
           value: 120,
           suffix: '+',
           label: 'Séances',
-          context: 'Entretiens sur grande scène, laboratoires d’architecture et performances en soirée.',
+          context:
+            'Entretiens sur grande scène, laboratoires d’architecture et performances en soirée.',
         },
         {
           id: 'st-4',
           value: 38,
           suffix: '+',
           label: 'Pays',
-          context: 'Leadership nord-américain bilingue accompagné de délégations d’Europe et d’Asie.',
+          context:
+            'Leadership nord-américain bilingue accompagné de délégations d’Europe et d’Asie.',
         },
       ],
     },
     featuredContent: {
+      sectionAria: 'Publications en vedette',
       closeAria: 'Fermer la lecture du dossier',
       cards: [
         {
@@ -1083,6 +1106,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
         {
           id: 'p-1',
           name: 'Boreal Compute',
+          wordmark: 'BOREAL',
           tier: 'Partenaire fondateur',
           city: 'Montréal',
           logoVariant: 'boreal',
@@ -1090,6 +1114,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
         {
           id: 'p-2',
           name: 'Laurentian Venture',
+          wordmark: 'LAURENTIAN',
           tier: 'Partenaire capital',
           city: 'Montréal',
           logoVariant: 'laurentian',
@@ -1097,6 +1122,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
         {
           id: 'p-3',
           name: 'Atelier Système',
+          wordmark: 'ATELIER S.',
           tier: 'Partenaire design',
           city: 'Québec',
           logoVariant: 'atelier',
@@ -1104,6 +1130,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
         {
           id: 'p-4',
           name: 'Nordic Grid Labs',
+          wordmark: 'NORDIC GRID',
           tier: 'Partenaire infrastructure',
           city: 'Toronto',
           logoVariant: 'nordic',
@@ -1127,9 +1154,12 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
       },
     },
     footer: {
+      sectionAria: 'Pied de page',
       newsletterHeading: 'Infolettre du sommet',
       newsletterPlaceholder: 'Votre courriel professionnel',
       newsletterSubmitLabel: 'S’abonner',
+      newsletterSubmittingLabel: 'Inscription…',
+      newsletterHoneypotLabel: 'Laisser ce champ vide',
       newsletterSuccess: 'Inscription confirmée. Vous recevrez les annonces du programme.',
       newsletterError: 'Veuillez saisir une adresse courriel valide.',
       columns: [
@@ -1160,6 +1190,7 @@ export const SITE_CONTENT: Record<Locale, SiteContent> = {
         { id: 's-ig', label: 'Instagram', href: '#footer' },
       ],
       languageLabel: 'Langue',
+      languageToggleText: 'Français / English',
       megaCtaTitle: 'Réservez votre place à la table.',
       megaCtaLabel: 'Obtenir des billets',
       copyright: '© 2027 Sommet NORTHBOUND · Montréal, Québec',

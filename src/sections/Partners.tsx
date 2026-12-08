@@ -1,6 +1,7 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { PartnerItem, SiteContent } from '../content/content';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { ArrowIcon } from '../components/anim/ArrowIcon';
 import { Reveal } from '../components/anim/Reveal';
 import { TextRollButton } from '../components/anim/TextRollButton';
@@ -30,7 +31,7 @@ function PartnerLogoSvg({ partner }: { partner: PartnerItem }) {
             fontWeight="500"
             letterSpacing="-0.03em"
           >
-            BOREAL
+            {partner.wordmark}
           </text>
         </svg>
       );
@@ -53,7 +54,7 @@ function PartnerLogoSvg({ partner }: { partner: PartnerItem }) {
             fontWeight="500"
             letterSpacing="-0.02em"
           >
-            LAURENTIAN
+            {partner.wordmark}
           </text>
         </svg>
       );
@@ -75,7 +76,7 @@ function PartnerLogoSvg({ partner }: { partner: PartnerItem }) {
             fontWeight="500"
             letterSpacing="-0.02em"
           >
-            ATELIER S.
+            {partner.wordmark}
           </text>
         </svg>
       );
@@ -97,7 +98,7 @@ function PartnerLogoSvg({ partner }: { partner: PartnerItem }) {
             fontWeight="500"
             letterSpacing="-0.02em"
           >
-            NORDIC GRID
+            {partner.wordmark}
           </text>
         </svg>
       );
@@ -110,22 +111,15 @@ export function Partners({ content }: PartnersProps) {
   const [org, setOrg] = useState('');
   const [contactName, setContactName] = useState('');
   const [email, setEmail] = useState('');
-  const [selectedTier, setSelectedTier] = useState(partners.modal.tiers[0] ?? '');
+  const [selectedTierIndex, setSelectedTierIndex] = useState(0);
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const handleCloseModal = useCallback(() => setModalOpen(false), []);
 
-  useEffect(() => {
-    setSelectedTier(partners.modal.tiers[0] ?? '');
-  }, [partners.modal.tiers]);
+  const selectedTier = partners.modal.tiers[selectedTierIndex] ?? partners.modal.tiers[0] ?? '';
 
-  useEffect(() => {
-    if (!modalOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setModalOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [modalOpen]);
+  useFocusTrap(modalOpen, modalRef, handleCloseModal);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -173,16 +167,12 @@ export function Partners({ content }: PartnersProps) {
       {/* 2-Up Grid of White Rounded Boxes (1:1 Desktop, 1:0.73 Mobile) */}
       <div className="nb-grid mt-[36px] lg:mt-[48px]">
         {partners.items.map((partner, index) => (
-          <Reveal
-            key={partner.id}
-            delay={index * 0.08}
-            className="col-span-3 lg:col-span-6"
-          >
+          <Reveal key={partner.id} delay={index * 0.08} className="col-span-3 lg:col-span-6">
             <div
               aria-label={`${partner.name} — ${partner.tier}`}
               className="group flex aspect-[1/0.73] flex-col items-center justify-between rounded-[5px] bg-[var(--white)] p-[16px] transition-colors duration-200 hover:bg-[#fafafa] lg:aspect-square lg:p-[32px]"
             >
-              <span className="type-small self-start text-[var(--muted)]">
+              <span className="type-small self-start text-[var(--muted-light)]">
                 {partner.tier}
               </span>
 
@@ -190,9 +180,7 @@ export function Partners({ content }: PartnersProps) {
                 <PartnerLogoSvg partner={partner} />
               </div>
 
-              <span className="type-small self-end text-[var(--muted)]">
-                {partner.city}
-              </span>
+              <span className="type-small self-end text-[var(--muted-light)]">{partner.city}</span>
             </div>
           </Reveal>
         ))}
@@ -204,23 +192,30 @@ export function Partners({ content }: PartnersProps) {
           role="dialog"
           aria-modal="true"
           aria-label={partners.modal.title}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-[16px]"
-          onClick={() => setModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-[16px]"
         >
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={partners.modal.closeAria}
+            onClick={() => setModalOpen(false)}
+            className="fixed inset-0 cursor-default bg-black/55"
+          />
           <div
-            className="relative max-h-[90vh] w-full max-w-[560px] overflow-y-auto rounded-[5px] bg-[var(--white)] p-[24px] text-[var(--ink)] lg:p-[36px]"
-            onClick={(e) => e.stopPropagation()}
+            ref={modalRef}
+            tabIndex={-1}
+            className="relative z-10 max-h-[90vh] w-full max-w-[560px] overflow-y-auto rounded-[5px] bg-[var(--white)] p-[24px] text-[var(--ink)] lg:p-[36px]"
           >
             <div className="flex items-start justify-between gap-[16px] border-b border-black/10 pb-[18px]">
               <div>
                 <h3 className="type-h3 text-[var(--ink)]">{partners.modal.title}</h3>
-                <p className="type-small mt-[8px] text-[var(--muted)]">
+                <p className="type-small mt-[8px] text-[var(--muted-light)]">
                   {partners.modal.subtitle}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setModalOpen(false)}
+                onClick={handleCloseModal}
                 aria-label={partners.modal.closeAria}
                 className="flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[5px] bg-[var(--bg)] text-[var(--ink)] transition-colors hover:bg-[var(--accent)]"
               >
@@ -230,19 +225,19 @@ export function Partners({ content }: PartnersProps) {
 
             {submitted ? (
               <div className="mt-[24px] rounded-[5px] bg-[var(--ink)] p-[24px] text-[var(--white)]">
-                <p className="text-[2rem] text-[var(--accent)]">
-                  {partners.modal.successTitle}
-                </p>
+                <p className="text-[2rem] text-[var(--accent)]">{partners.modal.successTitle}</p>
                 <p className="mt-[10px] text-[1.6rem] leading-[1.35] text-[#d4d4d4]">
                   {partners.modal.successNote}
                 </p>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} noValidate className="mt-[24px] flex flex-col gap-[16px]">
+              <form
+                onSubmit={handleSubmit}
+                noValidate
+                className="mt-[24px] flex flex-col gap-[16px]"
+              >
                 <label className="flex flex-col gap-[6px]">
-                  <span className="type-small text-[var(--ink)]">
-                    {partners.modal.orgLabel}
-                  </span>
+                  <span className="type-small text-[var(--ink)]">{partners.modal.orgLabel}</span>
                   <input
                     type="text"
                     value={org}
@@ -253,9 +248,7 @@ export function Partners({ content }: PartnersProps) {
                 </label>
 
                 <label className="flex flex-col gap-[6px]">
-                  <span className="type-small text-[var(--ink)]">
-                    {partners.modal.nameLabel}
-                  </span>
+                  <span className="type-small text-[var(--ink)]">{partners.modal.nameLabel}</span>
                   <input
                     type="text"
                     value={contactName}
@@ -266,9 +259,7 @@ export function Partners({ content }: PartnersProps) {
                 </label>
 
                 <label className="flex flex-col gap-[6px]">
-                  <span className="type-small text-[var(--ink)]">
-                    {partners.modal.emailLabel}
-                  </span>
+                  <span className="type-small text-[var(--ink)]">{partners.modal.emailLabel}</span>
                   <input
                     type="email"
                     value={email}
@@ -279,15 +270,13 @@ export function Partners({ content }: PartnersProps) {
                 </label>
 
                 <div className="flex flex-col gap-[8px]">
-                  <span className="type-small text-[var(--ink)]">
-                    {partners.modal.tierLabel}
-                  </span>
+                  <span className="type-small text-[var(--ink)]">{partners.modal.tierLabel}</span>
                   <div className="flex flex-wrap gap-[8px]">
-                    {partners.modal.tiers.map((tierOption) => (
+                    {partners.modal.tiers.map((tierOption, idx) => (
                       <button
                         key={tierOption}
                         type="button"
-                        onClick={() => setSelectedTier(tierOption)}
+                        onClick={() => setSelectedTierIndex(idx)}
                         className={`cursor-pointer rounded-[5px] px-[14px] py-[10px] text-[1.4rem] transition-colors ${
                           selectedTier === tierOption
                             ? 'bg-[var(--ink)] text-[var(--white)]'

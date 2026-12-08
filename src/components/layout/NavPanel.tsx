@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { X } from 'lucide-react';
 import { SiteContent } from '../../content/content';
-import { EXPO_OUT } from '../../lib/smoothScroll';
+import { EXPO_OUT } from '../../lib/constants';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { ArrowIcon } from '../anim/ArrowIcon';
 import { TextRollButton } from '../anim/TextRollButton';
@@ -26,14 +27,7 @@ export function NavPanel({
   const backdropRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  useFocusTrap(isOpen, panelRef, onClose);
 
   useLayoutEffect(() => {
     const panel = panelRef.current;
@@ -50,11 +44,7 @@ export function NavPanel({
       }
 
       gsap.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: 'power2.out' });
-      gsap.fromTo(
-        panel,
-        { xPercent: 100 },
-        { xPercent: 0, duration: 0.65, ease: EXPO_OUT }
-      );
+      gsap.fromTo(panel, { xPercent: 100 }, { xPercent: 0, duration: 0.65, ease: EXPO_OUT });
       gsap.fromTo(
         items,
         { y: 24, opacity: 0 },
@@ -90,7 +80,8 @@ export function NavPanel({
 
       <div
         ref={panelRef}
-        className="fixed top-[60px] right-0 bottom-0 left-0 flex flex-col justify-between overflow-y-auto bg-[var(--white)] p-[24px] text-[var(--ink)] lg:top-0 lg:right-[65px] lg:left-auto lg:w-[540px] lg:p-[36px]"
+        tabIndex={-1}
+        className="fixed top-[calc(60px+env(safe-area-inset-top,0px))] right-0 bottom-0 left-0 flex flex-col justify-between overflow-y-auto bg-[var(--white)] p-[24px] pb-[max(24px,env(safe-area-inset-bottom,0px))] text-[var(--ink)] lg:top-0 lg:right-[calc(65px+env(safe-area-inset-right,0px))] lg:left-auto lg:w-[540px] lg:p-[36px]"
       >
         <div>
           <div
@@ -98,7 +89,7 @@ export function NavPanel({
             className="flex items-center justify-between border-b border-black/10 pb-[20px]"
           >
             <div>
-              <p className="type-small text-[var(--muted)]">{content.navPanel.heading}</p>
+              <p className="type-small text-[var(--muted-light)]">{content.navPanel.heading}</p>
               <p className="type-small mt-[6px] text-[var(--ink)]">{content.navPanel.venueNote}</p>
             </div>
             <button
@@ -125,7 +116,7 @@ export function NavPanel({
                 className="group flex items-center justify-between border-b border-black/10 py-[18px] text-[var(--ink)] transition-colors hover:text-black"
               >
                 <span className="flex items-baseline gap-[14px]">
-                  <span className="type-small tabular-nums text-[var(--muted)] transition-colors group-hover:text-[var(--ink)]">
+                  <span className="type-small tabular-nums text-[var(--muted-light)] transition-colors group-hover:text-[var(--ink)]">
                     {item.index}
                   </span>
                   <span className="type-h3">{item.label}</span>
@@ -133,7 +124,7 @@ export function NavPanel({
                 <ArrowIcon
                   size={20}
                   immediate
-                  className="text-[var(--muted)] transition-transform duration-300 ease-[var(--ease-expo-out)] group-hover:translate-x-[3px] group-hover:-translate-y-[3px] group-hover:text-[var(--ink)]"
+                  className="text-[var(--muted-light)] transition-transform duration-300 ease-[var(--ease-expo-out)] group-hover:translate-x-[3px] group-hover:-translate-y-[3px] group-hover:text-[var(--ink)]"
                 />
               </a>
             ))}
@@ -152,7 +143,7 @@ export function NavPanel({
           >
             {content.navPanel.secondaryCta}
           </TextRollButton>
-          <p className="type-small text-[var(--muted)]">
+          <p className="type-small text-[var(--muted-light)]">
             {content.meta.siteName} · {content.meta.edition} · {content.meta.city}
           </p>
         </div>

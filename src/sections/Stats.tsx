@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Locale, SiteContent } from '../content/content';
-import { EXPO_OUT } from '../lib/smoothScroll';
+import { EXPO_OUT } from '../lib/constants';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { Reveal } from '../components/anim/Reveal';
 import { SplitHeading } from '../components/anim/SplitHeading';
@@ -26,13 +26,16 @@ export function Stats({ content, locale }: StatsProps) {
     const section = sectionRef.current;
     if (!section) return;
 
+    const format = (val: number) =>
+      Math.round(val).toLocaleString(locale === 'fr' ? 'fr-CA' : 'en-US');
+
     const ctx = gsap.context(() => {
       content.stats.rows.forEach((row, index) => {
         const el = numberRefs.current[index];
         if (!el) return;
 
         if (reducedMotion) {
-          el.textContent = `${formatNumber(row.value)}${row.suffix}`;
+          el.textContent = `${format(row.value)}${row.suffix}`;
           return;
         }
 
@@ -49,7 +52,7 @@ export function Stats({ content, locale }: StatsProps) {
             once: true,
           },
           onUpdate: () => {
-            el.textContent = `${formatNumber(counter.current)}${row.suffix}`;
+            el.textContent = `${format(counter.current)}${row.suffix}`;
           },
         });
       });
@@ -62,7 +65,7 @@ export function Stats({ content, locale }: StatsProps) {
     <section
       id="stats"
       ref={sectionRef}
-      aria-label="Conference statistics"
+      aria-label={content.stats.sectionAria}
       className="relative overflow-hidden bg-[#141414] py-[56px] text-[var(--white)] lg:py-[96px]"
       style={{ clipPath: 'inset(0)' }}
     >
@@ -71,8 +74,7 @@ export function Stats({ content, locale }: StatsProps) {
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0"
         style={{
-          background:
-            'linear-gradient(135deg, #ed6339 0%, #fa5ca6 36%, #4a19d2 74%, #177aee 100%)',
+          background: 'linear-gradient(135deg, #ed6339 0%, #fa5ca6 36%, #4a19d2 74%, #177aee 100%)',
         }}
       />
 
@@ -82,7 +84,7 @@ export function Stats({ content, locale }: StatsProps) {
             {/* 1px divider with mix-blend-mode: overlay */}
             <div
               aria-hidden="true"
-              className="col-span-6 mb-[32px] h-[1px] bg-white/75 mix-blend-overlay lg:col-span-12 lg:mb-[48px]"
+              className="nb-blend-overlay col-span-6 mb-[32px] h-[1px] lg:col-span-12 lg:mb-[48px]"
             />
 
             {/* Giant h1: number line 1, label line 2, lh .85 */}

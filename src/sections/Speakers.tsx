@@ -16,6 +16,7 @@ export function Speakers({ content }: SpeakersProps) {
   const { speakers } = content;
   const carouselRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [expandedSpeakerId, setExpandedSpeakerId] = useState<string | null>(null);
 
   const handleScroll = useCallback(() => {
     const el = carouselRef.current;
@@ -56,7 +57,7 @@ export function Speakers({ content }: SpeakersProps) {
           <div className="col-span-6 text-center lg:col-span-10 lg:col-start-2">
             <SplitHeading
               as="h2"
-              className="type-h2 text-balance uppercase text-[var(--white)] mix-blend-lighten"
+              className="type-h2 nb-blend-lighten text-balance uppercase text-[var(--white)]"
             >
               {speakers.tagline}
             </SplitHeading>
@@ -74,9 +75,7 @@ export function Speakers({ content }: SpeakersProps) {
           </div>
           <div className="col-span-6 lg:col-span-5 lg:col-start-8">
             <Reveal delay={0.1}>
-              <p className="text-[1.8rem] leading-[1.35] text-[#444444]">
-                {speakers.intro}
-              </p>
+              <p className="text-[1.8rem] leading-[1.35] text-[#444444]">{speakers.intro}</p>
             </Reveal>
           </div>
         </div>
@@ -84,73 +83,86 @@ export function Speakers({ content }: SpeakersProps) {
         {/* Desktop: 3 offset 4-col cards with GradientWipe, ParallaxImage, and hover bio slide-up */}
         <div className="mt-[64px] hidden lg:block">
           <div className="nb-grid items-start">
-            {speakers.items.map((speaker, index) => (
-              <article
-                key={speaker.id}
-                tabIndex={0}
-                className={`group relative col-span-4 cursor-pointer overflow-hidden rounded-[5px] bg-[var(--white)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
-                  DESKTOP_OFFSETS[index] ?? ''
-                }`}
-              >
-                <GradientWipe gradient={speaker.gradient} delay={index * 0.1}>
-                  <ParallaxImage
-                    src={speaker.image}
-                    alt={`${speaker.name}, ${speaker.role}`}
-                    width={900}
-                    height={1200}
-                    fallbackTitle={speaker.name}
-                    className="aspect-[3/4] w-full"
-                  />
-                </GradientWipe>
-
-                {/* White caption bar: bottom 120px hidden below edge, slides up 120px -> 0 in 0.8s snap ease */}
-                <div
-                  className="absolute right-0 bottom-0 left-0 z-20 translate-y-[120px] bg-[var(--white)] p-[20px] transition-transform duration-[800ms] ease-[var(--ease-snap)] group-hover:translate-y-0 group-focus-within:translate-y-0"
+            {speakers.items.map((speaker, index) => {
+              const isExpanded = expandedSpeakerId === speaker.id;
+              return (
+                <article
+                  key={speaker.id}
+                  className={`group relative col-span-4 overflow-hidden rounded-[5px] bg-[var(--white)] focus-within:ring-2 focus-within:ring-[var(--accent)] ${
+                    DESKTOP_OFFSETS[index] ?? ''
+                  }`}
                 >
-                  <div className="flex min-h-[48px] items-start justify-between gap-[12px]">
-                    <div>
-                      <h4 className="text-[2.2rem] leading-[1.1] text-[var(--ink)]">
-                        {speaker.name}
-                      </h4>
-                      <p className="type-small mt-[4px] text-[var(--muted)]">
-                        {speaker.role}
-                      </p>
-                    </div>
+                  <GradientWipe gradient={speaker.gradient} delay={index * 0.1}>
+                    <ParallaxImage
+                      src={speaker.image}
+                      alt={`${speaker.name}, ${speaker.role}`}
+                      width={900}
+                      height={1200}
+                      sizes="(min-width: 1024px) 32vw, 100vw"
+                      fallbackTitle={speaker.name}
+                      fallbackBadge={content.meta.fallbackBadge}
+                      className="aspect-[3/4] w-full"
+                    />
+                  </GradientWipe>
 
-                    <svg
-                      width={20}
-                      height={20}
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      aria-hidden="true"
-                      className="mt-[2px] shrink-0 text-[var(--ink)]"
+                  {/* White caption bar: bottom 120px hidden below edge, slides up 120px -> 0 on hover/focus/tap */}
+                  <div
+                    className={`absolute right-0 bottom-0 left-0 z-20 bg-[var(--white)] p-[20px] transition-transform duration-[800ms] ease-[var(--ease-snap)] group-hover:translate-y-0 group-focus-within:translate-y-0 ${
+                      isExpanded ? 'translate-y-0' : 'translate-y-[120px]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      onClick={() =>
+                        setExpandedSpeakerId((prev) => (prev === speaker.id ? null : speaker.id))
+                      }
+                      className="flex min-h-[48px] w-full cursor-pointer items-start justify-between gap-[12px] text-left"
                     >
-                      <path
-                        d="M5 19L19 5"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                        strokeLinecap="square"
-                        className="[stroke-dasharray:22] [stroke-dashoffset:22] transition-[stroke-dashoffset] duration-500 ease-[var(--ease-expo-out)] group-hover:[stroke-dashoffset:0] group-focus-within:[stroke-dashoffset:0]"
-                      />
-                      <path
-                        d="M8 5H19V16"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                        strokeLinecap="square"
-                        className="[stroke-dasharray:24] [stroke-dashoffset:24] transition-[stroke-dashoffset] delay-100 duration-500 ease-[var(--ease-expo-out)] group-hover:[stroke-dashoffset:0] group-focus-within:[stroke-dashoffset:0]"
-                      />
-                    </svg>
-                  </div>
+                      <div>
+                        <h4 className="text-[2.2rem] leading-[1.1] text-[var(--ink)]">
+                          {speaker.name}
+                        </h4>
+                        <p className="type-small mt-[4px] text-[var(--muted-light)]">
+                          {speaker.role}
+                        </p>
+                      </div>
 
-                  <div className="flex h-[120px] flex-col justify-between pt-[16px]">
-                    <p className="text-[1.5rem] leading-[1.35] text-[var(--ink)]">
-                      {speaker.bio}
-                    </p>
-                    <p className="type-small text-[var(--muted)]">{speaker.topic}</p>
+                      <svg
+                        width={20}
+                        height={20}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        aria-hidden="true"
+                        className="mt-[2px] shrink-0 text-[var(--ink)]"
+                      >
+                        <path
+                          d="M5 19L19 5"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                          strokeLinecap="square"
+                          className="[stroke-dasharray:22] [stroke-dashoffset:22] transition-[stroke-dashoffset] duration-500 ease-[var(--ease-expo-out)] group-hover:[stroke-dashoffset:0] group-focus-within:[stroke-dashoffset:0]"
+                        />
+                        <path
+                          d="M8 5H19V16"
+                          stroke="currentColor"
+                          strokeWidth={2}
+                          strokeLinecap="square"
+                          className="[stroke-dasharray:24] [stroke-dashoffset:24] transition-[stroke-dashoffset] delay-100 duration-500 ease-[var(--ease-expo-out)] group-hover:[stroke-dashoffset:0] group-focus-within:[stroke-dashoffset:0]"
+                        />
+                      </svg>
+                    </button>
+
+                    <div className="flex h-[120px] flex-col justify-between pt-[16px]">
+                      <p className="text-[1.5rem] leading-[1.35] text-[var(--ink)]">
+                        {speaker.bio}
+                      </p>
+                      <p className="type-small text-[var(--muted-light)]">{speaker.topic}</p>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </div>
 
@@ -159,13 +171,10 @@ export function Speakers({ content }: SpeakersProps) {
           <div
             ref={carouselRef}
             onScroll={handleScroll}
-            className="flex w-full snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex w-full touch-pan-y snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {speakers.items.map((speaker, index) => (
-              <article
-                key={speaker.id}
-                className="w-full shrink-0 snap-start px-[12px]"
-              >
+              <article key={speaker.id} className="w-full shrink-0 snap-start px-[12px]">
                 <div className="overflow-hidden rounded-[5px] bg-[var(--white)]">
                   <GradientWipe gradient={speaker.gradient} delay={index * 0.08}>
                     <ParallaxImage
@@ -173,7 +182,9 @@ export function Speakers({ content }: SpeakersProps) {
                       alt={`${speaker.name}, ${speaker.role}`}
                       width={900}
                       height={1200}
+                      sizes="100vw"
                       fallbackTitle={speaker.name}
+                      fallbackBadge={content.meta.fallbackBadge}
                       className="aspect-[3/4] w-full rounded-none"
                     />
                   </GradientWipe>
@@ -182,9 +193,7 @@ export function Speakers({ content }: SpeakersProps) {
                     <h4 className="text-[2.2rem] leading-[1.1] text-[var(--ink)]">
                       {speaker.name}
                     </h4>
-                    <p className="type-small mt-[4px] text-[var(--muted)]">
-                      {speaker.role}
-                    </p>
+                    <p className="type-small mt-[4px] text-[var(--muted-light)]">{speaker.role}</p>
                     <p className="mt-[12px] text-[1.6rem] leading-[1.35] text-[var(--ink)]">
                       {speaker.bio}
                     </p>

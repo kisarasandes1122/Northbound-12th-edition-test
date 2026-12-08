@@ -65,12 +65,7 @@ export function TextRollButton({
   }
 
   return (
-    <button
-      type={type}
-      onClick={onClick}
-      aria-label={ariaLabel}
-      className={baseClass}
-    >
+    <button type={type} onClick={onClick} aria-label={ariaLabel} className={baseClass}>
       {innerContent}
     </button>
   );
