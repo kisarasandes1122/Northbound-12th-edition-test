@@ -1,0 +1,6 @@
+{
+  "name": "NORTHBOUND 12th edition",
+  "description": "NORTHBOUND 12th edition — Montreal Technology & Leadership Summit. Twelve editions of builders, founders, and executive strategists.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
